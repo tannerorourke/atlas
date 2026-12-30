@@ -1,0 +1,28 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "state.schema.json",
+  "title": "Atlas trip state",
+  "description": "What the user changed after a plan was generated. Written only by the page. One entry per changed thing; when two copies disagree on a key, the entry with the later 'at' wins, and an equal 'at' goes to the greater 'device'. File name: <id>.state.json.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["format", "tripId", "entries"],
+  "properties": {
+    "format": { "const": 1 },
+    "tripId": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]*$" },
+    "entries": {
+      "type": "object",
+      "description": "Keyed by what changed. 'stop:<stop id>' holds { dayId, rank } or { removed: true }. 'suggestion:<stop id>' holds { decision: 'accepted' | 'rejected' }. 'flag:<flag key>' holds { overridden: true | false }. 'trip:startDate' holds { date: 'YYYY-MM-DD' }.",
+      "propertyNames": { "pattern": "^(stop|suggestion|flag|trip):.+$" },
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["value", "at", "device"],
+        "properties": {
+          "value": { "type": "object" },
+          "at": { "type": "string", "format": "date-time" },
+          "device": { "type": "string" }
+        }
+      }
+    }
+  }
+}

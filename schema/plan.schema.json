@@ -1,0 +1,111 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "plan.schema.json",
+  "title": "Atlas trip plan",
+  "description": "One trip as it was generated. A plan file is written whole by the generator and never by the page; what the user changes afterwards lives in the trip's state file. File name: <id>.plan.json.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["format", "id", "title", "destination", "version", "generatedAt", "dayHours", "cities", "days", "stops", "moves"],
+  "properties": {
+    "format": { "const": 1 },
+    "id": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]*$", "description": "Slug, equal to the file name's stem." },
+    "title": { "type": "string" },
+    "destination": { "type": "string" },
+    "version": { "type": "integer", "minimum": 1, "description": "Raised by one on every rewrite of the plan." },
+    "generatedAt": { "type": "string", "format": "date-time" },
+    "startDate": { "type": "string", "format": "date", "description": "Date of the first day. Absent while the trip has no dates." },
+    "dayHours": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["start", "end"],
+      "description": "The waking hours a day may fill.",
+      "properties": { "start": { "$ref": "#/$defs/clock" }, "end": { "$ref": "#/$defs/clock" } }
+    },
+    "cities": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "name", "lat", "lon"],
+        "properties": {
+          "id": { "$ref": "#/$defs/id" },
+          "name": { "type": "string" },
+          "lat": { "$ref": "#/$defs/lat" },
+          "lon": { "$ref": "#/$defs/lon" }
+        }
+      }
+    },
+    "days": {
+      "type": "array",
+      "minItems": 1,
+      "description": "In trip order: the first entry is day 1.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "cityId"],
+        "properties": {
+          "id": { "$ref": "#/$defs/id" },
+          "cityId": { "$ref": "#/$defs/id", "description": "The city slept in at the end of this day." },
+          "startCityId": { "$ref": "#/$defs/id", "description": "Day 1 only: the city the trip starts in, when it differs from cityId." }
+        }
+      }
+    },
+    "stops": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "name", "lat", "lon", "cityId", "dayId", "rank", "minutes", "standing"],
+        "properties": {
+          "id": { "$ref": "#/$defs/id" },
+          "name": { "type": "string" },
+          "lat": { "$ref": "#/$defs/lat" },
+          "lon": { "$ref": "#/$defs/lon" },
+          "cityId": { "$ref": "#/$defs/id" },
+          "dayId": { "anyOf": [{ "$ref": "#/$defs/id" }, { "type": "null" }], "description": "Null while the stop sits in no day." },
+          "rank": { "type": "number", "description": "Position within its day. A day's stops and moves are read in rising rank." },
+          "minutes": { "type": "integer", "minimum": 1, "description": "Time spent at the stop." },
+          "standing": { "enum": ["must", "accepted", "suggested"], "description": "A suggested stop counts toward nothing until the user accepts it." },
+          "window": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["open", "close"],
+            "description": "The only hours the stop can be visited. Arriving early waits for open; the visit must end by close.",
+            "properties": { "open": { "$ref": "#/$defs/clock" }, "close": { "$ref": "#/$defs/clock" } }
+          },
+          "note": { "type": "string" },
+          "reason": { "type": "string", "description": "Suggested stops: the one reason it fits." },
+          "near": { "type": "string", "description": "Suggested stops: what it is close to." }
+        }
+      }
+    },
+    "moves": {
+      "type": "array",
+      "description": "Travel between two cities. Travel between two stops of one day is estimated by the reader and never stored.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "dayId", "rank", "from", "to", "minutes", "mode", "source"],
+        "properties": {
+          "id": { "$ref": "#/$defs/id" },
+          "dayId": { "$ref": "#/$defs/id" },
+          "rank": { "type": "number" },
+          "from": { "$ref": "#/$defs/id", "description": "City id." },
+          "to": { "$ref": "#/$defs/id", "description": "City id." },
+          "minutes": { "type": "integer", "minimum": 1 },
+          "mode": { "enum": ["train", "bus", "ferry", "car", "flight", "walk"] },
+          "source": { "enum": ["lookup", "typed", "estimate"], "description": "Where the minutes came from." },
+          "note": { "type": "string" }
+        }
+      }
+    },
+    "assumptions": { "type": "array", "items": { "type": "string" }, "description": "What the generator assumed without being told." }
+  },
+  "$defs": {
+    "id": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]*$" },
+    "clock": { "type": "string", "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]$" },
+    "lat": { "type": "number", "minimum": -90, "maximum": 90 },
+    "lon": { "type": "number", "minimum": -180, "maximum": 180 }
+  }
+}
