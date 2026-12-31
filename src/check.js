@@ -26,18 +26,28 @@ function durationText(minutes) {
   return [hours && `${hours} h`, rest && `${rest} min`].filter(Boolean).join(" ");
 }
 
-function checkHours(trip, day, number) {
-  const timed = schedule(trip, day.id);
-  const flags = timed
-    .filter(({ item, end }) => item.window && end > closingMinutes(item.window.open, item.window.close))
-    .map(({ item, end }) => ({
-      key: `stop-outside-window:${item.id}`,
-      kind: "stop-outside-window",
+function windowFlag({ item, start, end }, day, number) {
+  const { open, close } = item.window;
+  const early = start < clockMinutes(open);
+  if (!early && end <= closingMinutes(open, close)) return [];
+  const problem = early
+    ? `start at ${clockText(start)} on day ${number}, before it opens at ${open}`
+    : `end at ${clockText(end)} on day ${number}, after it closes at ${close}`;
+  return [
+    {
+      key: `activity-outside-window:${item.id}`,
+      kind: "activity-outside-window",
       dayId: day.id,
       itemId: item.id,
-      message: `${item.name} would end at ${clockText(end)} on day ${number}, after it closes at ${item.window.close}.`,
-      fix: `Visit ${item.name} earlier on day ${number}, or move it to another day.`,
-    }));
+      message: `${item.name} would ${problem}.`,
+      fix: `Visit ${item.name} ${early ? "later" : "earlier"} on day ${number}, or move it to another day.`,
+    },
+  ];
+}
+
+function checkHours(trip, day, number) {
+  const timed = schedule(trip, day.id).filter(({ start }) => start !== null);
+  const flags = timed.filter(({ item }) => item.window).flatMap((visit) => windowFlag(visit, day, number));
 
   const over = (timed.at(-1)?.end ?? 0) - closingMinutes(trip.dayHours.start, trip.dayHours.end);
   if (over > 0) {
@@ -47,7 +57,7 @@ function checkHours(trip, day, number) {
       dayId: day.id,
       itemId: null,
       message: `Day ${number} runs until ${clockText(timed.at(-1).end)}, ${durationText(over)} past ${trip.dayHours.end}.`,
-      fix: `Move a stop to another day, or remove one, to free ${durationText(over)}.`,
+      fix: `Move an activity to another day, or remove one, to free ${durationText(over)}.`,
     });
   }
   return flags;

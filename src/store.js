@@ -76,10 +76,14 @@ export function createStore({ fetchWithToken, storage, device, now }) {
       for (const listener of listeners) listener(state);
     }
 
-    function set(key, value) {
+    // -- the fields one gesture changes are saved and announced together
+    function setAll(changes) {
       pending = true;
-      change(setEntry(state, key, value, device, new Date(now()).toISOString()));
+      const at = new Date(now()).toISOString();
+      change(Object.entries(changes).reduce((next, [key, value]) => setEntry(next, key, value, device, at), state));
     }
+
+    const set = (key, value) => setAll({ [key]: value });
 
     // -- resolves on a refused write, leaving 'pending' true; rejects when OneDrive cannot be reached
     async function sync() {
@@ -107,7 +111,7 @@ export function createStore({ fetchWithToken, storage, device, now }) {
       return () => listeners.delete(listener);
     }
 
-    return { get: () => state, set, sync, onChange, pending: () => pending };
+    return { get: () => state, set, setAll, sync, onChange, pending: () => pending };
   }
 
   return { listTrips, loadPlan, openState };

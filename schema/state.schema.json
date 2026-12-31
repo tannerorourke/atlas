@@ -2,25 +2,47 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "state.schema.json",
   "title": "Atlas trip state",
-  "description": "What the user changed after a plan was generated. Written only by the page. One entry per changed thing; when two copies disagree on a key, the entry with the later 'at' wins, and an equal 'at' goes to the greater 'device'. File name: <id>.state.json.",
+  "description": "What the user changed after a plan was generated. Written only by the page. One entry per changed field; when two copies disagree on a key, the entry with the later 'at' wins, and an equal 'at' goes to the greater 'device'. File name: <id>.state.json.",
   "type": "object",
   "additionalProperties": false,
-  "required": ["format", "tripId", "entries"],
+  "required": [
+    "format",
+    "tripId",
+    "entries"
+  ],
   "properties": {
-    "format": { "const": 1 },
-    "tripId": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]*$" },
+    "format": {
+      "const": 1
+    },
+    "tripId": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9-]*$"
+    },
     "entries": {
       "type": "object",
-      "description": "Keyed by what changed. 'stop:<stop id>' holds { dayId, rank } or { removed: true }. 'suggestion:<stop id>' holds { decision: 'accepted' | 'rejected' }. 'flag:<flag key>' holds { overridden: true | false }. 'trip:startDate' holds { date: 'YYYY-MM-DD' }.",
-      "propertyNames": { "pattern": "^(stop|suggestion|flag|trip):.+$" },
+      "description": "Keyed by what changed. 'activity:<activity id>:<field>' holds that field's new value, and null clears a field the plan set. Fields: 'slot' { dayId, rank }; 'name', 'note' strings; 'start' 'HH:MM'; 'minutes' integer; 'place' { lat, lon }; 'window' { open, close }; 'links' [{ url, label }]; 'must' true | false; 'decision' 'accepted' | 'rejected', for a suggested activity; 'removed' true | false; 'created' true, for an activity the page made, whose id no plan holds. 'flag:<flag key>' holds true while the user has dismissed that flag. 'trip:startDate' holds 'YYYY-MM-DD'.",
+      "propertyNames": {
+        "pattern": "^(activity:[a-z0-9][a-z0-9-]*:(slot|name|note|start|minutes|place|window|links|must|decision|removed|created)|flag:.+|trip:startDate)$"
+      },
       "additionalProperties": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["value", "at", "device"],
+        "required": [
+          "value",
+          "at",
+          "device"
+        ],
         "properties": {
-          "value": { "type": "object" },
-          "at": { "type": "string", "format": "date-time" },
-          "device": { "type": "string" }
+          "value": {
+            "description": "The field's value, of the type its key names."
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "device": {
+            "type": "string"
+          }
         }
       }
     }
