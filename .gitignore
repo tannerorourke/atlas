@@ -1,2 +1,7 @@
 tests/
 .executor/
+node_modules/
+dist/
+test-results/
+playwright-report/
+blob-report/
