@@ -1,5 +1,6 @@
 {
   "name": "atlas",
   "private": true,
-  "type": "module"
+  "type": "module",
+  "license": "MIT"
 }
