@@ -47,7 +47,14 @@ export const heading = style({
   "@media": { [phone]: { paddingTop: space[8] } },
 });
 
-export const map = style({ gridArea: "map", background: color.land });
+// -- a stacking order of its own keeps the map's layers under the sheet's shadow
+export const map = style({
+  gridArea: "map",
+  position: "relative",
+  isolation: "isolate",
+  overflow: "hidden",
+  background: color.land,
+});
 
 export const list = style({ gridArea: "list", zIndex: 2, overflowY: "auto" });
 
